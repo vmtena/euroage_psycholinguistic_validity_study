@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EuroAGE+ · Estudio de Tarjetas</title>
+<style>
+  :root {
+    --primary: #0F6E56;
+    --primary-light: #E1F5EE;
+    --primary-mid: #1D9E75;
+    --accent: #185FA5;
+    --accent-light: #E6F1FB;
+    --warn: #BA7517;
+    --warn-light: #FAEEDA;
+    --danger: #A32D2D;
+    --danger-light: #FCEBEB;
+    --gray: #5F5E5A;
+    --gray-light: #F1EFE8;
+    --text: #1a1a18;
+    --text-muted: #5F5E5A;
+    --border: rgba(0,0,0,0.12);
+    --bg: #f8f7f4;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.5; }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ---- BIENVENIDA ---- */
+  #screen-welcome { align-items: center; justify-content: center; background: linear-gradient(150deg, #E1F5EE 0%, #E6F1FB 100%); padding: 1.5rem; }
+  .welcome-card { background: white; border-radius: 20px; border: 0.5px solid var(--border); padding: 2.5rem 2rem; max-width: 520px; width: 100%; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+  .welcome-logo { text-align: center; margin-bottom: 1.75rem; }
+  .welcome-logo .badge { display: inline-block; background: var(--primary); color: white; font-size: 13px; font-weight: 600; padding: 5px 16px; border-radius: 20px; margin-bottom: 10px; }
+  .welcome-logo h1 { font-size: 26px; font-weight: 600; }
+  .welcome-logo p { color: var(--text-muted); font-size: 15px; margin-top: 5px; }
+  .welcome-intro { background: var(--primary-light); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 1.5rem; font-size: 15px; color: #085041; line-height: 1.7; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 14px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+  .form-group select, .form-group input { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; background: var(--bg); color: var(--text); }
+  .form-group select:focus, .form-group input:focus { outline: none; border-color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn-start { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: var(--radius-sm); font-size: 17px; font-weight: 500; cursor: pointer; margin-top: 8px; }
+  .btn-start:hover { background: #085041; }
+  .privacy-note { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 10px; line-height: 1.5; }
+  .error-box { background: var(--danger-light); color: var(--danger); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; margin-top: 10px; display: none; }
+
+  /* ---- ESPERA (sesiones del día agotadas) ---- */
+  #screen-wait { align-items: center; justify-content: center; background: var(--warn-light); padding: 1.5rem; }
+  .wait-card { background: white; border-radius: 20px; border: 0.5px solid var(--border); padding: 2.5rem 2rem; max-width: 460px; width: 100%; text-align: center; }
+  .wait-icon { font-size: 52px; margin-bottom: 14px; }
+  .wait-card h2 { font-size: 22px; font-weight: 600; color: var(--warn); margin-bottom: 10px; }
+  .wait-card p { color: var(--text-muted); font-size: 16px; line-height: 1.7; }
+  .wait-info { background: var(--warn-light); border-radius: var(--radius-sm); padding: 14px 16px; margin: 1.5rem 0; font-size: 15px; color: #633806; line-height: 1.6; }
+  .wait-sessions { display: flex; gap: 10px; justify-content: center; margin: 1.5rem 0; }
+  .session-chip { padding: 6px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; }
+  .session-chip.done { background: var(--primary-light); color: var(--primary); }
+  .session-chip.pending { background: var(--gray-light); color: var(--gray); }
+
+  /* ---- INTRO DE SESIÓN ---- */
+  #screen-session-intro { align-items: center; justify-content: center; background: linear-gradient(150deg, #E1F5EE 0%, #E6F1FB 100%); padding: 1.5rem; }
+  .intro-card { background: white; border-radius: 20px; border: 0.5px solid var(--border); padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; }
+  .intro-card h2 { font-size: 22px; font-weight: 600; color: var(--primary); margin-bottom: 10px; }
+  .intro-card p { color: var(--text-muted); font-size: 16px; line-height: 1.7; margin-bottom: 1rem; }
+  .session-num-badge { display: inline-block; background: var(--primary); color: white; font-size: 18px; font-weight: 600; padding: 8px 24px; border-radius: 20px; margin-bottom: 1rem; }
+  .intro-stats { display: flex; gap: 10px; justify-content: center; margin: 1.5rem 0; }
+  .intro-stat { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 20px; text-align: center; flex: 1; }
+  .intro-stat .val { font-size: 22px; font-weight: 600; color: var(--primary); }
+  .intro-stat .lbl { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ---- TOPBAR ---- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; background: white; border-bottom: 0.5px solid var(--border); padding: 12px 24px; position: sticky; top: 0; z-index: 100; }
+  .topbar-logo { font-size: 16px; font-weight: 600; color: var(--primary); }
+  .topbar-right { font-size: 13px; color: var(--text-muted); display: flex; gap: 12px; align-items: center; }
+  .part-badge { background: var(--primary-light); color: var(--primary); font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 10px; }
+  .sess-badge { background: var(--accent-light); color: var(--accent); font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 10px; }
+
+  /* ---- PROGRESO ---- */
+  .progress-bar-wrap { background: white; border-bottom: 0.5px solid var(--border); padding: 10px 24px; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .progress-track { height: 6px; background: var(--gray-light); border-radius: 3px; }
+  .progress-fill { height: 6px; background: var(--primary); border-radius: 3px; transition: width 0.4s ease; }
+
+  /* ---- DESCANSO ---- */
+  #screen-break { align-items: center; justify-content: center; background: var(--warn-light); padding: 1.5rem; }
+  .break-card { background: white; border-radius: 20px; padding: 2.5rem 2rem; max-width: 420px; width: 100%; text-align: center; border: 0.5px solid var(--border); }
+  .break-icon { font-size: 52px; margin-bottom: 12px; }
+  .break-card h2 { font-size: 22px; font-weight: 600; color: var(--warn); margin-bottom: 10px; }
+  .break-card p { color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 8px; }
+  .countdown { font-size: 52px; font-weight: 700; color: var(--warn); margin: 1rem 0; letter-spacing: 0.04em; }
+  .btn-resume { background: var(--warn); color: white; border: none; padding: 13px 30px; border-radius: var(--radius-sm); font-size: 16px; font-weight: 500; cursor: pointer; margin-top: 8px; }
+  .btn-resume:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-resume:not(:disabled):hover { background: #854F0B; }
+
+  /* ---- EVALUACIÓN ---- */
+  #screen-eval { flex-direction: column; }
+  .eval-main { display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem 6rem; flex: 1; }
+
+  .card-display { background: white; border-radius: var(--radius); border: 0.5px solid var(--border); padding: 1.5rem; text-align: center; max-width: 400px; width: 100%; margin-bottom: 1.5rem; }
+  .card-type-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 10px; margin-bottom: 8px; }
+  .card-type-badge.objeto { background: var(--accent-light); color: var(--accent); }
+  .card-type-badge.accion { background: var(--primary-light); color: var(--primary); }
+  .card-img-wrap { width: 100%; aspect-ratio: 1/1; max-width: 340px; margin: 0 auto 10px; background: var(--gray-light); border-radius: var(--radius-sm); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .card-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .img-error { color: var(--text-muted); font-size: 13px; padding: 2rem; text-align: center; line-height: 1.5; }
+  .card-inst { font-size: 17px; font-weight: 500; color: var(--text); margin-top: 8px; }
+  .rt-display { font-size: 13px; color: var(--text-muted); background: var(--gray-light); padding: 5px 12px; border-radius: 20px; display: inline-block; margin-top: 8px; }
+
+  .questions-panel { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 12px; }
+
+  .q-block { background: white; border-radius: var(--radius); border: 0.5px solid var(--border); padding: 1.25rem 1.5rem; }
+  .q-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .q-num { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 8px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .q-label { font-size: 17px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .q-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+
+  .big-input { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 18px; background: var(--bg); color: var(--text); }
+  .big-input:focus { outline: none; border-color: var(--primary); }
+
+  .likert-big { display: flex; gap: 8px; }
+  .likert-big label { cursor: pointer; flex: 1; }
+  .likert-big input[type=radio] { display: none; }
+  .lbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); font-size: 20px; font-weight: 700; min-height: 60px; background: white; color: var(--text); cursor: pointer; transition: all 0.15s; line-height: 1; }
+  .lbtn-sub { font-size: 10px; font-weight: 400; color: var(--text-muted); margin-top: 4px; text-align: center; line-height: 1.2; }
+  .likert-big input[type=radio]:checked + .lbtn { background: var(--primary); color: white; border-color: var(--primary); }
+  .likert-big input[type=radio]:checked + .lbtn .lbtn-sub { color: rgba(255,255,255,0.8); }
+  .likert-anchors { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  .conf-scale { display: flex; gap: 7px; flex-wrap: wrap; }
+  .conf-scale label { cursor: pointer; }
+  .conf-scale input[type=radio] { display: none; }
+  .conf-btn { display: inline-block; padding: 8px 16px; border-radius: 20px; border: 1.5px solid var(--border); font-size: 15px; font-weight: 500; cursor: pointer; background: white; color: var(--text); transition: all 0.15s; }
+  .conf-scale input[type=radio]:checked + .conf-btn { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .eval-nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: white; border-top: 0.5px solid var(--border); position: fixed; bottom: 0; left: 0; right: 0; z-index: 200; }
+  .btn-nav { padding: 10px 26px; border-radius: var(--radius-sm); font-size: 16px; font-weight: 500; cursor: pointer; border: 1.5px solid var(--border); background: white; color: var(--text); }
+  .btn-nav.primary { background: var(--primary); color: white; border-color: var(--primary); }
+  .btn-nav.primary:hover { background: #085041; }
+  .btn-nav:disabled { opacity: 0.35; cursor: not-allowed; }
+  .nav-info { font-size: 15px; color: var(--text-muted); font-weight: 500; }
+
+  /* ---- FIN DE SESIÓN ---- */
+  #screen-session-done { align-items: center; justify-content: center; background: var(--primary-light); padding: 1.5rem; }
+  .session-done-card { background: white; border-radius: 20px; border: 0.5px solid var(--border); padding: 2.5rem 2rem; max-width: 500px; width: 100%; text-align: center; }
+  .done-icon { font-size: 52px; margin-bottom: 14px; }
+  .session-done-card h2 { font-size: 24px; font-weight: 600; color: var(--primary); margin-bottom: 10px; }
+  .session-done-card p { color: var(--text-muted); font-size: 16px; line-height: 1.7; }
+  .session-progress-row { display: flex; gap: 8px; justify-content: center; margin: 1.5rem 0; }
+  .sess-pill { padding: 8px 20px; border-radius: 20px; font-size: 15px; font-weight: 500; }
+  .sess-pill.done { background: var(--primary); color: white; }
+  .sess-pill.current { background: var(--accent); color: white; }
+  .sess-pill.pending { background: var(--gray-light); color: var(--gray); }
+  .next-session-info { background: var(--accent-light); border-radius: var(--radius-sm); padding: 14px 16px; margin: 1rem 0; font-size: 15px; color: #0c447c; line-height: 1.6; }
+  .next-day-info { background: var(--warn-light); border-radius: var(--radius-sm); padding: 14px 16px; margin: 1rem 0; font-size: 15px; color: #633806; line-height: 1.6; }
+  .btn-download { background: var(--accent); color: white; border: none; padding: 11px 26px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500; cursor: pointer; margin: 6px 4px; }
+  .btn-download:hover { background: #0c447c; }
+  .btn-next-session { background: var(--primary); color: white; border: none; padding: 13px 30px; border-radius: var(--radius-sm); font-size: 16px; font-weight: 500; cursor: pointer; margin-top: 10px; width: 100%; }
+  .btn-next-session:hover { background: #085041; }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .eval-main { padding: 1rem 0.5rem 6rem; }
+    .lbtn { font-size: 18px; min-height: 52px; }
+    .q-label { font-size: 16px; }
+    .topbar { padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =====================================================
+     PANTALLA 1: BIENVENIDA / IDENTIFICACIÓN
+     ===================================================== -->
+<div id="screen-welcome" class="screen active">
+  <div class="welcome-card">
+    <div class="welcome-logo">
+      <span class="badge">EuroAGE+</span>
+      <h1>Estudio de tarjetas</h1>
+      <p>Fase 2 · Validación psicolingüística</p>
+    </div>
+    <div class="welcome-intro">
+      ¡Hola! Vamos a mostrarte algunas imágenes de actividades cotidianas.<br>
+      Para cada imagen te haremos unas preguntas sencillas.<br>
+      <strong>No hay respuestas correctas ni incorrectas.</strong>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Código de participante</label>
+        <input type="text" id="inp-pid" placeholder="Ej.: P01" maxlength="10" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Código de acceso</label>
+        <input type="password" id="inp-code" placeholder="••••••">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Grupo de edad</label>
+        <select id="sel-age">
+          <option value="">— Selecciona —</option>
+          <option value="65-69">65–69 años</option>
+          <option value="70-74">70–74 años</option>
+          <option value="75-79">75–79 años</option>
+          <option value="80-84">80–84 años</option>
+          <option value="85+">85 años o más</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Nivel de estudios</label>
+        <select id="sel-edu">
+          <option value="">— Selecciona —</option>
+          <option value="sin_estudios">Sin estudios</option>
+          <option value="primaria">Primaria</option>
+          <option value="secundaria">Secundaria</option>
+          <option value="universidad">Universidad</option>
+        </select>
+      </div>
+    </div>
+    <div id="login-error" class="error-box"></div>
+    <button class="btn-start" onclick="handleLogin()">Continuar →</button>
+    <p class="privacy-note">🔒 Tus datos son confidenciales y solo se usan para investigación.</p>
+  </div>
+</div>
+
+<!-- =====================================================
+     PANTALLA 2: ESPERA (máximo de sesiones del día)
+     ===================================================== -->
+<div id="screen-wait" class="screen">
+  <div class="wait-card">
+    <div class="wait-icon">🌙</div>
+    <h2>Por hoy ya es suficiente</h2>
+    <div class="wait-info" id="wait-info-text"></div>
+    <div class="wait-sessions" id="wait-sessions-chips"></div>
+    <p>Vuelve mañana para continuar con las siguientes sesiones. ¡Muchas gracias por tu participación de hoy!</p>
+  </div>
+</div>
+
+<!-- =====================================================
+     PANTALLA 3: INTRO DE SESIÓN
+     ===================================================== -->
+<div id="screen-session-intro" class="screen">
+  <div class="intro-card">
+    <div class="session-num-badge" id="intro-session-badge">Sesión 1</div>
+    <h2 id="intro-title">¡Empezamos!</h2>
+    <p id="intro-desc">Ahora vamos a ver 20 imágenes. Para cada una te haremos 6 preguntas rápidas.</p>
+    <div class="intro-stats">
+      <div class="intro-stat"><div class="val">20</div><div class="lbl">imágenes</div></div>
+      <div class="intro-stat"><div class="val">~30</div><div class="lbl">minutos</div></div>
+      <div class="intro-stat"><div class="val" id="intro-progress-val">1/4</div><div class="lbl">sesiones totales</div></div>
+    </div>
+    <p style="font-size:14px; color:var(--text-muted); margin-bottom:1.5rem;">Habrá una pequeña pausa a mitad. Tómate el tiempo que necesites con cada imagen.</p>
+    <button class="btn-start" onclick="startEvaluation()">Comenzar →</button>
+  </div>
+</div>
+
+<!-- =====================================================
+     PANTALLA 4: DESCANSO
+     ===================================================== -->
+<div id="screen-break" class="screen">
+  <div class="break-card">
+    <div class="break-icon">☕</div>
+    <h2>Momento de descanso</h2>
+    <p>¡Muy bien! Ya has visto 10 imágenes. Descansa unos 5 minutos antes de continuar.</p>
+    <div class="countdown" id="break-countdown">5:00</div>
+    <p style="font-size:14px;">El botón se activará cuando puedas continuar.</p>
+    <button class="btn-resume" id="btn-resume-break" onclick="endBreak()" disabled>Por favor, espera…</button>
+  </div>
+</div>
+
+<!-- =====================================================
+     PANTALLA 5: EVALUACIÓN
+     ===================================================== -->
+<div id="screen-eval" class="screen">
+  <div class="topbar">
+    <span class="topbar-logo">EuroAGE+</span>
+    <div class="topbar-right">
+      <span class="part-badge" id="tb-pid">P01</span>
+      <span class="sess-badge" id="tb-sess">Sesión 1 de 4</span>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-meta">
+      <span id="prog-label">Imagen 1 de 20</span>
+      <span id="prog-pct">0 %</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="eval-main">
+    <div class="card-display">
+      <div>
+        <span class="card-type-badge" id="card-type-badge">objeto</span>
+      </div>
+      <div class="card-img-wrap">
+        <img id="card-img" src="" alt="Imagen"
+             onerror="this.style.display='none'; document.getElementById('img-err').style.display='block'">
+        <div id="img-err" class="img-error" style="display:none">
+          ⚠️ No se pudo cargar la imagen.<br>
+          <small id="img-url-lbl" style="font-size:11px; word-break:break-all;"></small>
+        </div>
+      </div>
+      <div class="card-inst">Observa bien esta imagen</div>
+      <div class="rt-display" id="rt-display">⏱ —</div>
+    </div>
+
+    <div class="questions-panel">
+
+      <div class="q-block">
+        <div class="q-header">
+          <span class="q-num">P1</span>
+          <span class="q-label">¿Qué actividad u objeto se muestra en esta imagen?</span>
+        </div>
+        <div class="q-sub">Escribe la primera palabra o frase que se te venga a la mente.</div>
+        <input type="text" class="big-input" name="p1_nombre" placeholder="Ej.: jabón, lavarse las manos…" autocomplete="off">
+      </div>
+
+      <div class="q-block">
+        <div class="q-header">
+          <span class="q-num">P2</span>
+          <span class="q-label">¿Qué grado de confianza tienes en que tu respuesta es correcta?</span>
+        </div>
+        <div class="conf-scale">
+          <label><input type="radio" name="p2_confianza" value="1"><span class="conf-btn">1 — Nada seguro/a</span></label>
+          <label><input type="radio" name="p2_confianza" value="2"><span class="conf-btn">2</span></label>
+          <label><input type="radio" name="p2_confianza" value="3"><span class="conf-btn">3</span></label>
+          <label><input type="radio" name="p2_confianza" value="4"><span class="conf-btn">4</span></label>
+          <label><input type="radio" name="p2_confianza" value="5"><span class="conf-btn">5 — Muy seguro/a</span></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-header">
+          <span class="q-num">P3</span>
+          <span class="q-label">¿Qué tan familiar te resulta esta actividad en tu vida cotidiana?</span>
+        </div>
+        <div class="likert-big">
+          <label><input type="radio" name="p3_familiaridad" value="1"><div class="lbtn">1<span class="lbtn-sub">Nada familiar</span></div></label>
+          <label><input type="radio" name="p3_familiaridad" value="2"><div class="lbtn">2</div></label>
+          <label><input type="radio" name="p3_familiaridad" value="3"><div class="lbtn">3</div></label>
+          <label><input type="radio" name="p3_familiaridad" value="4"><div class="lbtn">4</div></label>
+          <label><input type="radio" name="p3_familiaridad" value="5"><div class="lbtn">5<span class="lbtn-sub">Muy familiar</span></div></label>
+        </div>
+        <div class="likert-anchors"><span>No me resulta familiar en absoluto</span><span>Me resulta muy familiar</span></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-header">
+          <span class="q-num">P4</span>
+          <span class="q-label">¿Qué tan compleja es esta imagen desde el punto de vista visual?</span>
+        </div>
+        <div class="likert-big">
+          <label><input type="radio" name="p4_complejidad" value="1"><div class="lbtn">1<span class="lbtn-sub">Muy simple</span></div></label>
+          <label><input type="radio" name="p4_complejidad" value="2"><div class="lbtn">2</div></label>
+          <label><input type="radio" name="p4_complejidad" value="3"><div class="lbtn">3</div></label>
+          <label><input type="radio" name="p4_complejidad" value="4"><div class="lbtn">4</div></label>
+          <label><input type="radio" name="p4_complejidad" value="5"><div class="lbtn">5<span class="lbtn-sub">Muy compleja</span></div></label>
+        </div>
+        <div class="likert-anchors"><span>Muy simple</span><span>Muy compleja</span></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-header">
+          <span class="q-num">P5</span>
+          <span class="q-label">¿Te ha resultado fácil identificar la actividad que se muestra?</span>
+        </div>
+        <div class="likert-big">
+          <label><input type="radio" name="p5_identificacion" value="1"><div class="lbtn">1<span class="lbtn-sub">Muy difícil</span></div></label>
+          <label><input type="radio" name="p5_identificacion" value="2"><div class="lbtn">2</div></label>
+          <label><input type="radio" name="p5_identificacion" value="3"><div class="lbtn">3</div></label>
+          <label><input type="radio" name="p5_identificacion" value="4"><div class="lbtn">4</div></label>
+          <label><input type="radio" name="p5_identificacion" value="5"><div class="lbtn">5<span class="lbtn-sub">Muy fácil</span></div></label>
+        </div>
+        <div class="likert-anchors"><span>Muy difícil de identificar</span><span>Muy fácil de identificar</span></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-header">
+          <span class="q-num">P6</span>
+          <span class="q-label">¿Hasta qué punto es realista esta imagen como representación de la actividad?</span>
+        </div>
+        <div class="likert-big">
+          <label><input type="radio" name="p6_realismo" value="1"><div class="lbtn">1<span class="lbtn-sub">Nada realista</span></div></label>
+          <label><input type="radio" name="p6_realismo" value="2"><div class="lbtn">2</div></label>
+          <label><input type="radio" name="p6_realismo" value="3"><div class="lbtn">3</div></label>
+          <label><input type="radio" name="p6_realismo" value="4"><div class="lbtn">4</div></label>
+          <label><input type="radio" name="p6_realismo" value="5"><div class="lbtn">5<span class="lbtn-sub">Extremadamente realista</span></div></label>
+        </div>
+        <div class="likert-anchors"><span>Para nada realista</span><span>Extremadamente realista</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="eval-nav">
+    <button class="btn-nav" id="btn-prev" onclick="prevCard()" disabled>← Atrás</button>
+    <span class="nav-info" id="nav-info">1 / 20</span>
+    <button class="btn-nav primary" id="btn-next" onclick="nextCard()">Siguiente →</button>
+  </div>
+</div>
+
+<!-- =====================================================
+     PANTALLA 6: FIN DE SESIÓN
+     ===================================================== -->
+<div id="screen-session-done" class="screen">
+  <div class="session-done-card">
+    <div class="done-icon">✅</div>
+    <h2 id="done-title">¡Sesión completada!</h2>
+    <p id="done-desc"></p>
+    <div class="session-progress-row" id="done-progress-chips"></div>
+    <div id="done-next-info"></div>
+    <div id="sheets-send-status" style="font-size:13px; color:var(--text-muted); margin:10px 0;">
+      <span>⏳ Enviando datos…</span>
+    </div>
+    <button class="btn-download" onclick="downloadSessionData()">⬇ Descargar copia local (JSON)</button>
+    <div id="done-actions"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// BLOQUES DE TARJETAS (32 bloques × 20 imágenes)
+// ============================================================
+const CARD_SETS = {
+  B1:  ["obj_washbasin_egji.png","obj_bottle_of_hand_soap_15dq.png","obj_washbasin_tap_ekua.png","obj_yogurt_vtld.png","obj_teaspoon_d4a1.png","obj_broom_wlrw.png","obj_dustpan_szww.png","card_open_sink_faucet_6pg0.png","card_deposit_bottle_soap_x46j.png","card_lather_hands_zsd1.png","card_clarify_hands_nke9.png","card_take_hand_towel_px4u.png","card_dry_hands_cigb.png","card_go_washbasin_jqxv.png","card_close_sink_faucet_p4by.png","card_sit_lavatory_5h5w.png","card_take_toilet_paper_m7au.png","card_throw_lavatory_zfq2.png","card_take_shoes_f6cb.png","card_push_elevator_floor_button_094l.png"],
+  B2:  ["obj_hand_towel_nm4z.png","obj_water_xb2e.png","obj_hand_jo05.png","obj_cleaning_cabinet_hkzm.png","obj_trash_tvup.png","obj_trash_bag_p4ui.png","obj_container_y68s.png","card_remove_wheelchair_brakes_uq77.png","card_lead_elevator_wvkp.png","card_keep_milk_tetrabrick_84y1.png","card_drink_milk_2svu.png","card_take_milk_tetrabrick_n3jw.png","card_bite_orange_srex.png","card_introduce_yogurt_i8rb.png","card_introduce_slice_of_bread_d6fk.PNG","card_lower_toaster_yf5m.png","card_take_orange_0dgx.png","card_take_knife_3il8.png","card_put_glass_pgq6.png","card_put_napkin_glf8.png"],
+  B3:  ["obj_face_man_gam0.png","obj_bathroom_mirror_5ixc.png","obj_patisserie_kkwx.png","obj_cake_display_idip.png","obj_money_eg7k.png","obj_chocolate_cake_advo.png","obj_chocolate_cake_trozo_o9fp.png","card_take_sweeping_brush_yhis.png","card_serve_omelette_r6vc.png","card_take_egg_0gjm.png","card_cut_chocolate_cake_rncr.PNG","card_lead_patisserie_h47q.png","card_stir_sugar_lpw2.png","card_brush_teeth_a8f1.png","card_rinse_mouth_j2k9.png","card_apply_toothpaste_p3s2.png","card_comb_hair_d9n1.png","card_part_hair_k4m2.png","card_button_shirt_b7x8.png","card_tie_shoes_v1c4.png"],
+  B4:  ["obj_dessert_plate_vys6.png","obj_toothbrush_k8s2.png","obj_toothpaste_m1n4.png","obj_hairbrush_f3a1.png","obj_mirror_h7g2.png","obj_shirt_w8a9.png","obj_shoes_v2b1.png","card_open_wardrobe_k492.png","card_select_clothes_m102.png","card_put_on_pants_j891.png","card_put_on_socks_p341.png","card_unzip_jacket_f839.png","card_open_fridge_h109.png","card_take_butter_m301.png","card_spread_butter_x392.png","card_close_fridge_p812.png","card_turn_on_microwave_b201.png","card_set_time_v912.png","card_wait_food_j391.png","card_take_hot_plate_k482.png"],
+  B5:  ["obj_wardrobe_g391.png","obj_pants_p392.png","obj_socks_k812.png","obj_butter_m902.png","obj_microwave_b102.png","obj_plate_h392.png","obj_bed_sheets_v381.png","card_pull_up_sheets_k391.png","card_place_pillow_m109.png","card_smooth_blanket_p821.png","card_fill_bucket_b202.png","card_add_floor_cleaner_v192.png","card_mop_floor_j301.png","card_wring_mop_k481.png","card_open_washing_machine_g311.png","card_introduce_clothes_p312.png","card_add_detergent_k819.png","card_select_program_m911.png","card_press_start_b122.png","card_take_vacuum_h322.png"],
+  B6:  ["obj_pillow_k481.png","obj_blanket_m182.png","obj_mop_bucket_p381.png","obj_floor_cleaner_g392.png","obj_washing_machine_v812.png","obj_detergent_b912.png","obj_vacuum_cleaner_h391.png","card_plug_vacuum_k311.png","card_vacuum_rug_m112.png","card_empty_vacuum_tank_p822.png","card_take_hammer_b212.png","card_hold_nail_v132.png","card_hit_nail_j311.png","card_hang_frame_k431.png","card_unscrew_bulb_g341.png","card_take_new_bulb_p352.png","card_screw_new_bulb_k869.png","card_turn_on_switch_m971.png","card_open_radio_battery_cover_b172.png","card_remove_old_batteries_h382.png"],
+  B7:  ["obj_hammer_k312.png","obj_nail_m119.png","obj_picture_frame_p832.png","obj_light_bulb_b272.png","obj_electric_switch_v182.png","obj_radio_j392.png","obj_aa_batteries_k411.png","card_insert_new_batteries_k321.png","card_close_radio_cover_m132.png","card_test_radio_sound_p842.png","card_approach_atm_b232.png","card_insert_credit_card_v152.png","card_enter_pin_code_j371.png","card_select_cash_amount_k491.png","card_collect_cash_g381.png","card_take_credit_card_p392.png","card_walk_to_bus_stop_k811.png","card_wait_for_bus_m921.png","card_climb_bus_steps_b142.png","card_show_bus_ticket_h352.png"],
+  B8:  ["obj_credit_card_k331.png","obj_atm_machine_m142.png","obj_cash_money_p852.png","obj_bus_stop_sign_b252.png","obj_bus_ticket_v192.png","obj_doctor_desk_j331.png","obj_stethoscope_k441.png","card_sit_by_doctor_k351.png","card_explain_symptoms_m172.png","card_listen_doctor_advice_p892.png","card_receive_prescription_b292.png","card_walk_to_park_v112.png","card_sit_on_bench_j399.png","card_watch_nature_k412.png","card_feed_birds_g322.png","card_greet_neighbor_p315.png","card_open_medication_box_k822.png","card_read_pill_dosage_m941.png","card_extract_pill_blister_b182.png","card_swallow_pill_water_h399.png"],
+  B9:  ["obj_medical_prescription_k352.png","obj_park_bench_m181.png","obj_bird_food_p891.png","obj_pill_box_b211.png","obj_water_glass_v111.png","obj_tensiometer_j312.png","obj_arm_cuff_k451.png","card_place_arm_cuff_k381.png","card_press_tensiometer_start_m192.png","card_remain_still_p815.png","card_read_blood_pressure_b235.png","card_remove_arm_cuff_v172.png","card_open_phone_contacts_j319.png","card_select_friend_number_k422.png","card_press_call_button_g362.png","card_talk_into_phone_p385.png","card_hang_up_phone_k832.png","card_shuffle_deck_of_cards_m915.png","card_deal_cards_b119.png","card_hold_cards_hand_h315.png"],
+  B10: ["obj_smartphone_k382.png","obj_deck_of_cards_m195.png","obj_garden_pot_p819.png","obj_soil_bag_b239.png","obj_watering_can_v179.png","obj_book_j315.png","obj_reading_glasses_k485.png","card_play_card_table_k399.png","card_win_card_game_m115.png","card_prepare_garden_pot_p882.png","card_add_soil_pot_b219.png","card_plant_flower_seed_v129.png","card_water_plant_can_j345.png","card_place_pot_sunlight_k432.png","card_pick_up_book_g312.png","card_open_book_page_p345.png","card_read_paragraphs_k882.png","card_turn_book_page_m992.png","card_close_book_finished_b152.png","card_stretch_arms_up_h312.png"],
+  B11: ["obj_flower_seeds_k319.png","obj_exercise_mat_m145.png","obj_dumbbells_p885.png","obj_alarm_clock_b215.png","obj_bed_pillow_v125.png","obj_desk_lamp_j342.png","obj_pen_writing_k435.png","card_breathe_deeply_mat_k315.png","card_lift_small_dumbbells_m135.png","card_do_side_stretches_p845.png","card_rest_on_mat_b255.png","card_hear_alarm_ringing_v195.png","card_turn_off_alarm_j382.png","card_sit_up_on_bed_k492.png","card_stretch_legs_floor_g335.png","card_turn_on_desk_lamp_p342.png","card_sit_at_desk_k855.png","card_open_blank_notebook_m932.png","card_hold_pen_tightly_b192.png","card_write_down_notes_h355.png"],
+  B12: ["obj_blank_notebook_k342.png","obj_calendar_wall_m155.png","obj_shaving_cream_p855.png","obj_razor_blade_b285.png","obj_toilet_paper_v185.png","obj_shampoo_bottle_j385.png","obj_bath_towel_k495.png","card_check_calendar_date_k355.png","card_mark_event_red_m185.png","card_apply_shaving_cream_p895.png","card_shave_beard_razor_b295.png","card_wash_face_sink_v115.png","card_dry_face_towel_j355.png","card_enter_toilet_cubicle_k415.png","card_tear_toilet_paper_g325.png","card_flush_toilet_handle_p319.png","card_step_into_shower_k825.png","card_pour_shampoo_hand_m945.png","card_rub_hair_foam_b185.png","card_rinse_hair_water_h395.png"],
+  B13: ["obj_comb_hair_k315.png","obj_moisturizer_tube_m115.png","obj_lip_balm_p812.png","obj_grocery_bag_b209.png","obj_shopping_list_v109.png","obj_wallet_leather_j309.png","obj_kitchen_scale_k409.png","card_dry_hair_towel_k365.png","card_comb_hair_mirror_m165.png","card_open_cream_jar_p829.png","card_apply_moisturizer_face_b229.png","card_open_lip_balm_v122.png","card_paint_lips_red_j322.png","card_grab_shopping_bag_k429.png","card_write_grocery_items_g329.png","card_check_wallet_money_p329.png","card_enter_local_supermarket_k829.png","card_pick_up_vegetables_m929.png","card_place_items_counter_b129.png","card_pay_cash_cashier_h329.png"],
+  B14: ["obj_vegetables_basket_k329.png","obj_supermarket_counter_m129.png","obj_frying_pan_p839.png","obj_cooking_oil_b239.png","obj_egg_carton_v139.png","obj_kitchen_spatula_j339.png","obj_dining_plate_k439.png","card_weigh_ingredients_scale_k339.png","card_pour_oil_pan_m139.png","card_crack_egg_bowl_p849.png","card_whisk_egg_fork_b249.png","card_pour_egg_pan_v149.png","card_flip_omelette_spatula_j349.png","card_serve_omelette_plate_k449.png","card_take_dirty_plate_g339.png","card_carry_to_sink_p339.png","card_apply_dish_soap_k839.png","card_scrub_plate_sponge_m939.png","card_rinse_plate_tap_b139.png","card_place_plate_rack_h339.png"],
+  B15: ["obj_dish_soap_k349.png","obj_scrub_sponge_m149.png","obj_drying_rack_p859.png","obj_dusting_cloth_b259.png","obj_furniture_polish_v159.png","obj_garbage_bin_j359.png","obj_trash_bag_roll_k459.png","card_grab_dusting_cloth_k359.png","card_spray_furniture_polish_m159.png","card_wipe_table_surface_p869.png","card_open_garbage_bin_b269.png","card_tie_trash_bag_v169.png","card_pull_bag_out_j369.png","card_carry_trash_container_k469.png","card_throw_bag_container_g359.png","card_walk_to_bakery_p369.png","card_look_at_cake_display_k869.png","card_order_chocolate_cake_m969.png","card_pay_cake_coins_b169.png","card_carry_cake_box_h369.png"],
+  B16: ["obj_cake_box_k369.png","obj_television_remote_m179.png","obj_living_room_sofa_p879.png","obj_window_handle_b279.png","obj_window_curtain_v179.png","obj_door_key_j379.png","obj_entrance_door_k479.png","card_grab_tv_remote_k379.png","card_press_power_button_m179.png","card_watch_news_program_p889.png","card_adjust_volume_level_b289.png","card_turn_off_tv_v189.png","card_walk_to_window_j389.png","card_hold_window_handle_k489.png","card_push_window_open_g379.png","card_pull_curtains_close_p389.png","card_insert_key_lock_k879.png","card_turn_key_twice_m979.png","card_push_door_open_b179.png","card_step_outside_house_h379.png"],
+  B17: ["obj_post_box_k389.png","obj_letter_envelope_m189.png","obj_laundry_basket_p899.png","obj_clothes_line_b299.png","obj_clothes_pegs_v199.png","obj_ironing_board_j399.png","obj_steam_iron_k499.png","card_walk_to_postbox_k399.png","card_drop_letter_slot_m199.png","card_carry_laundry_basket_p811.png","card_hang_wet_clothes_line_b211.png","card_secure_clothes_peg_v111.png","card_setup_ironing_board_j311.png","card_plug_steam_iron_k411.png","card_iron_shirt_wrinkles_g311.png","card_fold_ironed_shirt_p311.png","card_open_wardrobe_door_k811.png","card_hang_shirt_closet_m911.png","card_walk_to_kitchen_sink_b111.png","card_fill_water_glass_h311.png"],
+  B18: ["obj_folded_shirt_k311.png","obj_kitchen_tap_m111.png","obj_soup_pot_p822.png","obj_wooden_spoon_b222.png","obj_soup_bowl_v122.png","obj_dining_table_j322.png","obj_table_napkin_k422.png","card_place_pot_stove_k322.png","card_turn_on_stove_burner_m122.png","card_stir_soup_spoon_p832.png","card_pour_soup_bowl_b232.png","card_carry_bowl_table_v132.png","card_sit_dining_chair_j332.png","card_wipe_mouth_napkin_k432.png","card_clear_dining_table_g322.png","card_walk_to_bathroom_p322.png","card_turn_on_light_switch_k822.png","card_look_mirror_face_m922.png","card_pick_up_toothbrush_b122.png","card_squeeze_toothpaste_tube_h322.png"],
+  B19: ["obj_bathroom_switch_k322.png","obj_bath_mat_m133.png","obj_liquid_soap_dispenser_p833.png","obj_hair_dryer_b233.png","obj_hair_spray_v133.png","obj_nail_clipper_j333.png","obj_nail_file_k433.png","card_step_on_bath_mat_k333.png","card_press_soap_dispenser_m133.png","card_wash_hands_carefully_p843.png","card_plug_hair_dryer_b243.png","card_dry_wet_hair_dryer_v143.png","card_spray_hair_style_j343.png","card_grab_nail_clipper_k443.png","card_trim_finger_nails_g333.png","card_smooth_nails_file_p333.png","card_walk_to_bedroom_closet_k833.png","card_open_shoe_drawer_m933.png","card_select_clean_socks_b133.png","card_pull_on_left_sock_h333.png"],
+  B20: ["obj_shoe_drawer_k333.png","obj_walking_shoes_m144.png","obj_shoe_horn_p844.png","obj_house_slippers_b244.png","obj_bedside_table_v144.png","obj_reading_lamp_j344.png","obj_night_cream_k444.png","card_pull_on_right_sock_k344.png","card_insert_foot_shoe_m144.png","card_use_shoe_horn_p854.png","card_tie_shoe_laces_b254.png","card_kick_off_shoes_v154.png","card_slip_into_slippers_j354.png","card_walk_to_bedside_table_k454.png","card_turn_on_reading_lamp_g344.png","card_apply_night_cream_p344.png","card_set_pillow_position_k844.png","card_pull_down_bed_blanket_m944.png","card_get_into_bed_b144.png","card_pull_up_blanket_chest_h344.png"],
+  B21: ["obj_bed_blanket_k344.png","obj_coffee_mug_m155.png","obj_coffee_maker_p855.png","obj_sugar_bowl_b255.png","obj_milk_carton_v155.png","obj_butter_knife_j355.png","obj_bread_slice_k455.png","card_turn_off_reading_lamp_k355.png","card_close_eyes_sleep_m155.png","card_wake_up_morning_p865.png","card_place_mug_coffee_maker_b265.png","card_press_brew_button_v165.png","card_pour_milk_mug_j365.png","card_add_spoon_sugar_k465.png","card_stir_coffee_spoon_g355.png","card_take_slice_of_bread_p355.png","card_insert_bread_toaster_k855.png","card_press_toaster_lever_m955.png","card_wait_toast_pop_b155.png","card_spread_butter_knife_h355.png"],
+  B22: ["obj_bread_toaster_k355.png","obj_toast_plate_m166.png","obj_news_paper_p866.png","obj_reading_magnifier_b266.png","obj_spectacles_case_v166.png","obj_cloth_cleaning_j366.png","obj_waste_basket_k466.png","card_eat_toast_slice_k366.png","card_drink_hot_coffee_m166.png","card_pick_up_newspaper_p876.png","card_open_newspaper_front_b276.png","card_use_magnifier_read_v176.png","card_extract_spectacles_case_j376.png","card_wipe_spectacles_cloth_k476.png","card_put_on_spectacles_g366.png","card_fold_newspaper_table_p366.png","card_throw_old_paper_basket_k866.png","card_walk_to_front_door_m966.png","card_grab_door_handle_b166.png","card_pull_door_closed_h166.png"],
+  B23: ["obj_umbrella_stand_k366.png","obj_rain_umbrella_m177.png","obj_car_keys_p877.png","obj_car_steering_wheel_b277.png","obj_seat_belt_v177.png","obj_garage_remote_j377.png","obj_fuel_cap_k477.png","card_check_weather_window_k377.png","card_grab_umbrella_stand_m177.png","card_open_umbrella_street_p887.png","card_grab_car_keys_desk_b287.png","card_unlock_car_door_v187.png","card_sit_car_driver_seat_j387.png","card_fasten_car_seat_belt_k487.png","card_insert_key_ignition_g377.png","card_press_garage_remote_p387.png","card_steer_car_out_k877.png","card_stop_at_fuel_station_m977.png","card_open_fuel_cap_b177.png","card_insert_fuel_nozzle_h377.png"],
+  B24: ["obj_fuel_pump_k377.png","obj_shopping_trolley_m188.png","obj_coin_one_euro_p888.png","obj_frozen_food_bag_b288.png","obj_cereal_box_v188.png","obj_egg_box_j388.png","obj_receipt_paper_k488.png","card_pay_fuel_card_k388.png","card_drive_to_supermarket_m188.png","card_park_car_slot_p898.png","card_insert_coin_trolley_b298.png","card_push_shopping_trolley_v198.png","card_walk_down_aisles_j398.png","card_pick_cereal_box_k498.png","card_place_eggs_trolley_g388.png","card_checkout_conveyor_belt_p388.png","card_insert_card_dataphone_k888.png","card_collect_shopping_receipt_m988.png","card_push_trolley_car_b188.png","card_load_bags_trunk_h388.png"],
+  B25: ["obj_car_trunk_k388.png","obj_kitchen_counter_m199.png","obj_fridge_shelf_p899.png","obj_freezer_drawer_b299.png","obj_pantry_shelf_v199.png","obj_hand_soap_bottle_j399.png","obj_kitchen_towel_k499.png","card_drive_back_home_k399.png","card_unload_bags_trunk_m199.png","card_carry_bags_kitchen_p819.png","card_place_bags_counter_b219.png","card_store_milk_fridge_v119.png","card_store_meat_freezer_j319.png","card_place_cereals_pantry_k419.png","card_fold_empty_bags_g319.png","card_wash_hands_kitchen_p319.png","card_dry_hands_towel_k819.png","card_sit_living_room_chair_m919.png","card_pick_up_tablet_b119.png","card_unlock_tablet_screen_h319.png"],
+  B26: ["obj_digital_tablet_k319.png","obj_charging_cable_m119.png","obj_wall_charger_p821.png","obj_tablet_case_b221.png","obj_reading_book_v121.png","obj_bookmark_paper_j321.png","obj_bookshelf_wood_k421.png","card_open_news_app_k321.png","card_scroll_down_articles_m121.png","card_watch_video_tablet_p831.png","card_close_tablet_case_b231.png","card_connect_charging_cable_v131.png","card_plug_charger_wall_j331.png","card_walk_to_bookshelf_k431.png","card_browse_stored_books_g321.png","card_select_novel_reading_p321.png","card_insert_bookmark_page_k821.png","card_place_book_bedside_m921.png","card_walk_to_bathroom_mirror_b121.png","card_open_medicine_cabinet_h321.png"],
+  B27: ["obj_medicine_cabinet_k321.png","obj_pill_blister_pack_m132.png","obj_eye_drops_bottle_p832.png","obj_tissue_box_b232.png","obj_waste_bin_v132.png","obj_water_carafe_j332.png","obj_drinking_glass_k432.png","card_locate_night_pills_k332.png","card_pop_pill_from_blister_m132.png","card_pour_water_carafe_p842.png","card_swallow_night_pill_b242.png","card_open_eye_drops_v142.png","card_tilt_head_back_j342.png","card_squeeze_drop_into_eye_k442.png","card_blink_eyes_slowly_g332.png","card_pull_tissue_from_box_p332.png","card_wipe_excess_tears_k832.png","card_throw_tissue_bin_m932.png","card_close_medicine_cabinet_b132.png","card_walk_to_bedroom_bed_h332.png"],
+  B28: ["obj_bedroom_bed_k332.png","obj_window_blinds_m143.png","obj_thermostat_dial_p843.png","obj_house_keys_b243.png","obj_key_rack_v143.png","obj_slippers_pair_j343.png","obj_night_lamp_k443.png","card_close_window_blinds_k343.png","card_check_room_thermostat_m143.png","card_rotate_thermostat_dial_p853.png","card_verify_front_door_locked_b253.png","card_hang_keys_rack_v153.png","card_kick_off_slippers_j353.png","card_climb_under_covers_k453.png","card_reach_for_night_lamp_g343.png","card_click_lamp_switch_off_p343.png","card_adjust_head_on_pillow_k843.png","card_close_eyes_relax_m943.png","card_fall_asleep_deeply_b143.png","card_dream_during_night_h343.png"],
+  B29: ["obj_kitchen_sink_k343.png","obj_coffee_spoon_m154.png","obj_sugar_packet_p854.png","obj_teacup_porcelain_b254.png","obj_tea_bag_v154.png","obj_electric_kettle_j354.png","obj_honey_jar_k454.png","card_walk_into_kitchen_k354.png","card_fill_kettle_tap_m154.png","card_place_kettle_base_p864.png","card_press_kettle_switch_on_b264.png","card_wait_water_boil_v164.png","card_place_tea_bag_cup_j364.png","card_pour_boiling_water_k464.png","card_let_tea_steep_g354.png","card_remove_tea_bag_spoon_p354.png","card_open_honey_jar_k854.png","card_scoop_spoon_of_honey_m954.png","card_mix_honey_into_tea_b154.png","card_sip_hot_tea_slowly_h354.png"],
+  B30: ["obj_honey_spoon_k354.png","obj_desk_chair_m165.png","obj_postal_letter_p865.png","obj_letter_opener_b265.png","obj_reading_spectacles_v165.png","obj_desk_drawer_j365.png","obj_filing_folder_k465.png","card_sit_at_desk_chair_k365.png","card_pick_up_postal_letter_m165.png","card_grab_letter_opener_p875.png","card_slice_envelope_open_b275.png","card_pull_out_letter_paper_v175.png","card_unfold_letter_paper_j375.png","card_put_on_reading_spectacles_k475.png","card_read_letter_content_g365.png","card_fold_letter_back_p365.png","card_open_desk_drawer_k865.png","card_place_letter_folder_m965.png","card_close_desk_drawer_b165.png","card_stand_up_from_chair_h165.png"],
+  B31: ["obj_living_room_table_k365.png","obj_dustpan_handle_m176.png","obj_sweeping_broom_p876.png","obj_trash_can_kitchen_b276.png","obj_dust_particles_v176.png","obj_indoor_plant_pot_j376.png","obj_spray_water_bottle_k476.png","card_walk_to_living_room_k376.png","card_notice_dust_on_floor_m176.png","card_grab_sweeping_broom_p886.png","card_sweep_dust_into_pile_b286.png","card_grab_dustpan_handle_v186.png","card_sweep_pile_into_dustpan_j386.png","card_carry_dustpan_to_trash_k486.png","card_dump_dust_into_trash_g376.png","card_walk_to_indoor_plant_p376.png","card_grab_spray_water_bottle_k876.png","card_spray_water_on_leaves_m976.png","card_check_soil_moisture_b176.png","card_return_spray_to_shelf_h376.png"],
+  B32: ["obj_storage_shelf_k376.png","obj_clothes_wardrobe_m187.png","obj_coat_hanger_p887.png","obj_winter_jacket_b287.png","obj_woolen_scarf_v187.png","obj_front_door_lock_j387.png","obj_door_keychain_k487.png","card_walk_to_clothes_wardrobe_k387.png","card_open_wardrobe_doors_m187.png","card_select_winter_jacket_p897.png","card_take_jacket_off_hanger_b297.png","card_slip_arms_into_jacket_v197.png","card_zip_up_jacket_front_j397.png","card_grab_woolen_scarf_k497.png","card_wrap_scarf_around_neck_g387.png","card_close_wardrobe_doors_p388.png","card_walk_to_front_door_k887.png","card_grab_door_keychain_m987.png","card_insert_key_into_lock_b187.png","card_turn_key_to_unlock_h387.png"]
+};
+
+// ============================================================
+// ASIGNACIÓN PARTICIPANTE → BLOQUES (4 sesiones)
+// Ciclo 1: P1–P8. Ciclo 2: P9–P16 (desplazado 1 bloque)
+// ============================================================
+function getBlocksForParticipant(pid) {
+  // Normalizar: P1, P01, p1, p01 → número 1
+  const num = parseInt(pid.replace(/[^0-9]/g, ""), 10);
+  if (isNaN(num) || num < 1 || num > 16) return null;
+
+  // Todos los bloques en orden
+  const allBlocks = ["B1","B2","B3","B4","B5","B6","B7","B8","B9","B10","B11","B12","B13","B14","B15","B16","B17","B18","B19","B20","B21","B22","B23","B24","B25","B26","B27","B28","B29","B30","B31","B32"];
+
+  // Ciclo 1 (P1–P8): P1→B1..B4, P2→B5..B8, ..., P8→B29..B32
+  // Ciclo 2 (P9–P16): desplazado 1 bloque. P9→B2..B5, P10→B6..B9, ..., P16→B30..B32,B1
+  let startIndex;
+  if (num <= 8) {
+    startIndex = (num - 1) * 4;           // P1=0, P2=4, ..., P8=28
+  } else {
+    startIndex = ((num - 9) * 4) + 1;     // P9=1, P10=5, ..., P16=29
+  }
+
+  const blocks = [];
+  for (let i = 0; i < 4; i++) {
+    blocks.push(allBlocks[(startIndex + i) % 32]);
+  }
+  return blocks;
+}
+
+// ============================================================
+// CONFIGURACIÓN
+// ============================================================
+const CONFIG = {
+  serverBase: "http://94.143.140.173:3000/uploads/EuroAGE+/Pictogramas/",
+  accessCode: "euroage2024",
+  maxSessionsPerDay: 2,   // máximo de sesiones que se pueden hacer en un mismo día
+  // ▼ Pega aquí la URL de tu Google Apps Script Web App
+  sheetsEndpoint: "PEGAR_URL_APPS_SCRIPT_AQUI"
+};
+
+// ============================================================
+// ESTADO DE SESIÓN ACTUAL
+// ============================================================
+let state = {
+  pid: null,
+  age: null,
+  edu: null,
+  assignedBlocks: [],    // ["B1","B2","B3","B4"]
+  sessionIndex: null,    // 0-based: cuál de las 4 sesiones vamos a hacer ahora
+  cards: [],             // tarjetas mezcladas del bloque actual
+  current: 0,
+  responses: [],
+  cardAppearTime: null,
+  breakShown: false,
+  sessionStartTime: null
+};
+let breakTimer = null;
+
+// ============================================================
+// UTILIDADES: localStorage — persistencia entre visitas
+// ============================================================
+function storageKey(pid) { return `euroage_p_${pid.toLowerCase()}`; }
+
+function loadProgress(pid) {
+  try {
+    const raw = localStorage.getItem(storageKey(pid));
+    if (!raw) return { sessions: [] };  // {sessions:[{index,blockId,date,data}]}
+    return JSON.parse(raw);
+  } catch { return { sessions: [] }; }
+}
+
+function saveProgress(pid, progress) {
+  try { localStorage.setItem(storageKey(pid), JSON.stringify(progress)); } catch {}
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);  // "2025-06-09"
+}
+
+// ============================================================
+// LÓGICA DE INICIO
+// ============================================================
+function handleLogin() {
+  const pid    = document.getElementById("inp-pid").value.trim().toUpperCase();
+  const code   = document.getElementById("inp-code").value;
+  const age    = document.getElementById("sel-age").value;
+  const edu    = document.getElementById("sel-edu").value;
+  const errBox = document.getElementById("login-error");
+
+  errBox.style.display = "none";
+
+  if (!pid) { showError("Por favor, introduce tu código de participante."); return; }
+  if (code !== CONFIG.accessCode) { showError("Código de acceso incorrecto. Consulta al investigador."); return; }
+  if (!age || !edu) { showError("Por favor, completa todos los campos."); return; }
+
+  const blocks = getBlocksForParticipant(pid);
+  if (!blocks) { showError("Código de participante no reconocido. Debe ser P1–P16."); return; }
+
+  state.pid = pid;
+  state.age = age;
+  state.edu = edu;
+  state.assignedBlocks = blocks;
+
+  const progress = loadProgress(pid);
+  const completedCount = progress.sessions.length;
+
+  if (completedCount >= 4) {
+    // Todas las sesiones completadas
+    showAllDone(progress);
+    return;
+  }
+
+  // ¿Cuántas sesiones se han hecho HOY?
+  const today = todayStr();
+  const todaySessions = progress.sessions.filter(s => s.date === today);
+
+  if (todaySessions.length >= CONFIG.maxSessionsPerDay) {
+    showWaitScreen(progress, todaySessions);
+    return;
+  }
+
+  // La próxima sesión a hacer es completedCount (0-based)
+  state.sessionIndex = completedCount;
+  showSessionIntro(progress);
+}
+
+function showError(msg) {
+  const b = document.getElementById("login-error");
+  b.textContent = msg;
+  b.style.display = "block";
+}
+
+function showWaitScreen(progress, todaySessions) {
+  const total = 4;
+  const done = progress.sessions.length;
+  const pending = total - done;
+
+  document.getElementById("wait-info-text").innerHTML =
+    `Hoy ya has completado <strong>${todaySessions.length} sesión${todaySessions.length > 1 ? "es" : ""}</strong>. ` +
+    `Tienes <strong>${pending} sesión${pending > 1 ? "es" : ""}</strong> pendiente${pending > 1 ? "s" : ""} para el día siguiente.`;
+
+  const chips = document.getElementById("wait-sessions-chips");
+  chips.innerHTML = "";
+  for (let i = 0; i < total; i++) {
+    const chip = document.createElement("span");
+    chip.className = "session-chip " + (i < done ? "done" : "pending");
+    chip.textContent = `Sesión ${i + 1}`;
+    chips.appendChild(chip);
+  }
+
+  showScreen("screen-wait");
+}
+
+function showAllDone() {
+  showScreen("screen-session-done");
+  document.getElementById("done-title").textContent = "¡Has terminado el estudio completo!";
+  document.getElementById("done-desc").textContent = "Has completado las 4 sesiones. Muchas gracias por tu participación.";
+  document.getElementById("done-progress-chips").innerHTML =
+    [1,2,3,4].map(n => `<span class="sess-pill done">Sesión ${n}</span>`).join("");
+  document.getElementById("done-next-info").innerHTML =
+    `<div class="next-session-info">Tu contribución es muy valiosa para el proyecto EuroAGE+. El investigador/a recogerá los datos.</div>`;
+  document.getElementById("done-actions").innerHTML = "";
+}
+
+function showSessionIntro(progress) {
+  const sessionNum = state.sessionIndex + 1;
+  const blockId = state.assignedBlocks[state.sessionIndex];
+
+  document.getElementById("intro-session-badge").textContent = `Sesión ${sessionNum} de 4`;
+  document.getElementById("intro-title").textContent =
+    sessionNum === 1 ? "¡Empezamos!" :
+    sessionNum === 2 ? "¡Continuamos!" :
+    sessionNum === 3 ? "¡Segunda visita, tercera sesión!" :
+    "¡Última sesión!";
+  document.getElementById("intro-desc").textContent =
+    `Ahora verás 20 imágenes del ${blockId}. Para cada una te haremos 6 preguntas. Habrá una pausa a mitad.`;
+  document.getElementById("intro-progress-val").textContent = `${sessionNum}/4`;
+
+  showScreen("screen-session-intro");
+}
+
+// ============================================================
+// ARRANCAR EVALUACIÓN
+// ============================================================
+function startEvaluation() {
+  const blockId = state.assignedBlocks[state.sessionIndex];
+  let cards = [...(CARD_SETS[blockId] || [])];
+  cards = shuffle(cards);
+  state.cards = cards;
+  state.responses = cards.map(() => ({}));
+  state.current = 0;
+  state.breakShown = false;
+  state.sessionStartTime = Date.now();
+
+  document.getElementById("tb-pid").textContent = state.pid;
+  document.getElementById("tb-sess").textContent = `Sesión ${state.sessionIndex + 1} de 4`;
+
+  showScreen("screen-eval");
+  renderCard();
+}
+
+// ============================================================
+// RENDERIZAR TARJETA
+// ============================================================
+function renderCard() {
+  const file = state.cards[state.current];
+  const url = CONFIG.serverBase + file;
+  state.cardAppearTime = Date.now();
+
+  // Detectar tipo: obj_ o card_
+  const isObj = file.startsWith("obj_");
+  const badge = document.getElementById("card-type-badge");
+  if (isObj) {
+    badge.textContent = "objeto";
+    badge.className = "card-type-badge objeto";
+  } else {
+    badge.textContent = "acción";
+    badge.className = "card-type-badge accion";
+  }
+
+  document.getElementById("img-err").style.display = "none";
+  const img = document.getElementById("card-img");
+  img.style.display = "block";
+  img.src = url;
+  document.getElementById("img-url-lbl").textContent = url;
+
+  clearInterval(window._rtInterval);
+  const rtEl = document.getElementById("rt-display");
+  window._rtInterval = setInterval(() => {
+    const s = ((Date.now() - state.cardAppearTime) / 1000).toFixed(1);
+    rtEl.textContent = `⏱ ${s} s`;
+  }, 200);
+
+  const pct = Math.round((state.current / state.cards.length) * 100);
+  document.getElementById("prog-label").textContent = `Imagen ${state.current + 1} de ${state.cards.length}`;
+  document.getElementById("prog-pct").textContent = pct + " %";
+  document.getElementById("prog-fill").style.width = pct + "%";
+  document.getElementById("nav-info").textContent = `${state.current + 1} / ${state.cards.length}`;
+  document.getElementById("btn-prev").disabled = state.current === 0;
+  document.getElementById("btn-next").textContent =
+    state.current === state.cards.length - 1 ? "Finalizar ✓" : "Siguiente →";
+
+  // Restaurar respuestas guardadas
+  const saved = state.responses[state.current] || {};
+  const p1 = document.querySelector('input[name="p1_nombre"]');
+  if (p1) p1.value = saved.p1_nombre || "";
+  ["p2_confianza","p3_familiaridad","p4_complejidad","p5_identificacion","p6_realismo"].forEach(n => {
+    document.querySelectorAll(`input[name="${n}"]`).forEach(el => {
+      el.checked = saved[n] ? el.value === saved[n] : false;
+    });
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ============================================================
+// GUARDAR RESPUESTA
+// ============================================================
+function saveResponse() {
+  const resp = {};
+  const p1 = document.querySelector('input[name="p1_nombre"]');
+  if (p1) resp.p1_nombre = p1.value;
+  ["p2_confianza","p3_familiaridad","p4_complejidad","p5_identificacion","p6_realismo"].forEach(n => {
+    const el = document.querySelector(`input[name="${n}"]:checked`);
+    if (el) resp[n] = el.value;
+  });
+  resp.tiempo_respuesta_ms = Date.now() - (state.cardAppearTime || Date.now());
+  resp.nombre_archivo = state.cards[state.current];
+  resp.tipo = state.cards[state.current].startsWith("obj_") ? "objeto" : "accion";
+  resp.marca_tiempo = new Date().toISOString();
+  state.responses[state.current] = resp;
+}
+
+// ============================================================
+// NAVEGACIÓN
+// ============================================================
+function nextCard() {
+  saveResponse();
+  if (state.current === 9 && !state.breakShown) {
+    state.breakShown = true;
+    showScreen("screen-break");
+    startBreakTimer();
+    return;
+  }
+  if (state.current < state.cards.length - 1) {
+    state.current++;
+    renderCard();
+  } else {
+    finishSession();
+  }
+}
+
+function prevCard() {
+  if (state.current > 0) {
+    saveResponse();
+    state.current--;
+    renderCard();
+  }
+}
+
+// ============================================================
+// DESCANSO
+// ============================================================
+function startBreakTimer() {
+  let secs = 300;
+  const btn = document.getElementById("btn-resume-break");
+  const display = document.getElementById("break-countdown");
+  breakTimer = setInterval(() => {
+    secs--;
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    display.textContent = `${m}:${s.toString().padStart(2, "0")}`;
+    if (secs <= 0) {
+      clearInterval(breakTimer);
+      btn.disabled = false;
+      btn.textContent = "Continuar →";
+    }
+  }, 1000);
+}
+
+function endBreak() {
+  clearInterval(breakTimer);
+  state.current++;
+  showScreen("screen-eval");
+  renderCard();
+}
+
+// ============================================================
+// FINALIZAR SESIÓN
+// ============================================================
+function finishSession() {
+  saveResponse();
+  clearInterval(window._rtInterval);
+
+  const blockId = state.assignedBlocks[state.sessionIndex];
+  const sessionNum = state.sessionIndex + 1;
+  const today = todayStr();
+  const duration = Math.round((Date.now() - state.sessionStartTime) / 1000);
+
+  // Construir objeto de datos completo
+  const sessionData = {
+    meta: {
+      herramienta: "EuroAGE+ Validez Psicolingüística v2.0",
+      participante: state.pid,
+      grupo_edad: state.age,
+      nivel_estudios: state.edu,
+      sesion_num: sessionNum,
+      bloque: blockId,
+      fecha: new Date().toISOString(),
+      duracion_seg: duration,
+      total_tarjetas: state.cards.length
+    },
+    orden_tarjetas: state.cards,
+    respuestas: state.responses
+  };
+
+  // 1. Persistir en localStorage (siempre)
+  const progress = loadProgress(state.pid);
+  progress.sessions.push({
+    index: state.sessionIndex,
+    blockId: blockId,
+    date: today,
+    completedAt: new Date().toISOString(),
+    data: sessionData
+  });
+  saveProgress(state.pid, progress);
+
+  // Guardar para descarga inmediata
+  window._lastSessionData = sessionData;
+  window._lastSessionFilename = `VP_${state.pid}_Ses${sessionNum}_${blockId}_${today}.json`;
+
+  // 2. Mostrar pantalla de fin inmediatamente
+  showSessionDoneScreen(progress, sessionNum);
+
+  // 3. Enviar a Google Sheets en segundo plano
+  sendToSheets(sessionData).then(result => {
+    const indicator = document.getElementById("sheets-send-status");
+    if (!indicator) return;
+    if (result.ok) {
+      indicator.innerHTML = `<span style="color:var(--primary)">✓ Datos enviados correctamente al servidor</span>`;
+    } else if (result.reason === "no_endpoint") {
+      indicator.innerHTML = `<span style="color:var(--gray)">ℹ️ Guardado local (endpoint no configurado)</span>`;
+    } else {
+      // Fallo de red: descarga automática de respaldo
+      indicator.innerHTML = `<span style="color:var(--warn)">⚠️ Sin conexión — descargando copia de seguridad…</span>`;
+      setTimeout(() => downloadSessionData(), 800);
+    }
+  });
+}
+
+function showSessionDoneScreen(progress, sessionNum) {
+  const done = progress.sessions.length;
+  const remaining = 4 - done;
+  const today = todayStr();
+  const todayCount = progress.sessions.filter(s => s.date === today).length;
+
+  document.getElementById("done-title").textContent = `¡Sesión ${sessionNum} completada!`;
+  document.getElementById("done-desc").textContent =
+    remaining === 0
+      ? "¡Has completado todas las sesiones del estudio! Gracias."
+      : `Te quedan ${remaining} sesión${remaining > 1 ? "es" : ""} para terminar el estudio.`;
+
+  // Chips de progreso
+  const chips = document.getElementById("done-progress-chips");
+  chips.innerHTML = "";
+  for (let i = 1; i <= 4; i++) {
+    const chip = document.createElement("span");
+    chip.className = "sess-pill " + (i < sessionNum ? "done" : i === sessionNum ? "current" : "pending");
+    chip.textContent = `Sesión ${i}`;
+    chips.appendChild(chip);
+  }
+
+  // Mensaje siguiente paso
+  const nextInfo = document.getElementById("done-next-info");
+  if (remaining === 0) {
+    nextInfo.innerHTML = `<div class="next-session-info">🎉 ¡Enhorabuena! Has terminado todas las sesiones. El investigador/a recogerá los datos.</div>`;
+  } else if (todayCount >= CONFIG.maxSessionsPerDay) {
+    nextInfo.innerHTML = `<div class="next-day-info">🌙 Por hoy ya has hecho tus ${CONFIG.maxSessionsPerDay} sesiones. Vuelve mañana para continuar con la sesión ${sessionNum + 1}.</div>`;
+  } else {
+    nextInfo.innerHTML = `<div class="next-session-info">✅ Puedes continuar ahora mismo con la sesión ${sessionNum + 1}, o descansar y volver más tarde.</div>`;
+  }
+
+  // Botón siguiente sesión
+  const actions = document.getElementById("done-actions");
+  if (remaining > 0 && todayCount < CONFIG.maxSessionsPerDay) {
+    actions.innerHTML = `<button class="btn-next-session" onclick="startNextSession()">Continuar con la sesión ${sessionNum + 1} →</button>`;
+  } else {
+    actions.innerHTML = "";
+  }
+
+  showScreen("screen-session-done");
+}
+
+function startNextSession() {
+  state.sessionIndex++;
+  const progress = loadProgress(state.pid);
+  showSessionIntro(progress);
+}
+
+// ============================================================
+// DESCARGA
+// ============================================================
+function downloadSessionData() {
+  if (!window._lastSessionData) return;
+  const blob = new Blob([JSON.stringify(window._lastSessionData, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = window._lastSessionFilename;
+  a.click();
+}
+
+// ============================================================
+// ENVÍO A GOOGLE SHEETS
+// ============================================================
+async function sendToSheets(sessionData) {
+  const endpoint = CONFIG.sheetsEndpoint;
+  if (!endpoint || endpoint === "PEGAR_URL_APPS_SCRIPT_AQUI") {
+    console.warn("sheetsEndpoint no configurado — solo guardado local");
+    return { ok: false, reason: "no_endpoint" };
+  }
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      mode: "no-cors",   // Apps Script no devuelve CORS headers en modo producción
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sessionData)
+    });
+    // con no-cors la respuesta es opaca (no podemos leerla) pero el POST llega
+    return { ok: true };
+  } catch (err) {
+    console.error("Error enviando a Sheets:", err);
+    return { ok: false, reason: err.toString() };
+  }
+}
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+</script>
+</body>
+</html>
